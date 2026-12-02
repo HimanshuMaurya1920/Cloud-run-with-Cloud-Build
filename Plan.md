@@ -379,6 +379,15 @@ gcloud iam service-accounts add-iam-policy-binding sa-frontend@${PROJECT_ID}.iam
 
 ### Step 2: Create Two Path-Filtered Triggers
 
+#### Connect GitHub to Cloud Build (Required First)
+
+`gcloud builds triggers create github` only works **after** GitHub is connected to Cloud Build in your GCP project:
+
+1. Open **GCP Console → Cloud Build → Triggers** (make sure region is **`asia-south1`**).
+2. Click **Connect repository** → choose **GitHub (Cloud Build GitHub App)** → authorize & select `<OWNER>/<REPO>`.
+
+#### Create the Triggers
+
 Create two Cloud Build triggers (via Console or `gcloud builds triggers create github`) pointing to the same repository on `main`:
 
 | Trigger Name | Build Config File | Included Files Filter |
