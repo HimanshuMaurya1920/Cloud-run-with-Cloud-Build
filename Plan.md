@@ -337,26 +337,45 @@ Each service has its own `cloudbuild.yaml` and path-filtered trigger so changes 
 
 ### Step 1: Grant Cloud Build Service Account Permissions
 
+> [!NOTE]
+> Newer GCP projects run Cloud Build using `${PROJECT_NUMBER}-compute@developer.gserviceaccount.com` instead of `${PROJECT_NUMBER}@cloudbuild.gserviceaccount.com`. Set `CB_SA` to whichever service account your project's Cloud Build triggers use.
+
 ```bash
 PROJECT_NUMBER=$(gcloud projects describe $PROJECT_ID --format='value(projectNumber)')
+# Use "${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" on newer GCP projects if builds run as the Compute default SA
 CB_SA="${PROJECT_NUMBER}@cloudbuild.gserviceaccount.com"
 
+# 1. Project-level: Deploy and update Cloud Run services (express-backend, nextjs-frontend)
 gcloud projects add-iam-policy-binding $PROJECT_ID \
   --member="serviceAccount:${CB_SA}" \
   --role="roles/run.admin"
 
+# 2. Project-level: Push built Docker images to Artifact Registry
 gcloud projects add-iam-policy-binding $PROJECT_ID \
   --member="serviceAccount:${CB_SA}" \
   --role="roles/artifactregistry.writer"
 
+# 3. SA-level: Allow Cloud Build to attach sa-backend to express-backend revisions
 gcloud iam service-accounts add-iam-policy-binding sa-backend@${PROJECT_ID}.iam.gserviceaccount.com \
   --member="serviceAccount:${CB_SA}" \
   --role="roles/iam.serviceAccountUser"
 
+# 4. SA-level: Allow Cloud Build to attach sa-frontend to nextjs-frontend revisions
 gcloud iam service-accounts add-iam-policy-binding sa-frontend@${PROJECT_ID}.iam.gserviceaccount.com \
   --member="serviceAccount:${CB_SA}" \
   --role="roles/iam.serviceAccountUser"
 ```
+
+#### Why Each Permission Is Needed & Why the Scope Differs
+
+| Role | Scope | What It Allows & Why | If Omitted (Failure) |
+| :--- | :--- | :--- | :--- |
+| **`roles/run.admin`** | **Project** | Lets Cloud Build run `gcloud run deploy`, create revisions, update traffic, and manage Cloud Run IAM/ingress settings. | Deploy step fails with `PERMISSION_DENIED: Permission 'run.services.update' denied`. |
+| **`roles/artifactregistry.writer`** | **Project** *(or repo)* | Lets Cloud Build push Docker image layers and tags to `asia-south1-docker.pkg.dev`. | Push step fails with `denied: Permission "artifactregistry.repositories.uploadArtifacts" denied`. |
+| **`roles/iam.serviceAccountUser`** | **Specific SA** (`sa-backend`, `sa-frontend`) | Grants `iam.serviceAccounts.actAs` so Cloud Run accepts `--service-account=sa-backend@...` / `sa-frontend@...` during deploy. | Deploy step fails with `PERMISSION_DENIED: The caller does not have permission to act as service account sa-backend@...`. |
+
+* **Why Project-level for `run.admin` & `artifactregistry.writer`:** Cloud Build manages multiple Cloud Run services (`express-backend`, `nextjs-frontend`) and pushes multiple images (`backend`, `frontend`) within the same project. *(Optionally, `artifactregistry.writer` can be narrowed to the `app-images` repo only.)*
+* **Why Service-Account-level for `iam.serviceAccountUser` (Least Privilege):** Granting `iam.serviceAccountUser` at the **project level** would let Cloud Build impersonate **every** service account in your entire GCP project (including admin or compute SAs), creating a privilege-escalation risk. Binding it directly on `sa-backend` and `sa-frontend` restricts Cloud Build to attaching **only** those two runtime identities.
 
 ### Step 2: Create Two Path-Filtered Triggers
 
