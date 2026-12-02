@@ -416,6 +416,16 @@ gcloud builds triggers create github \
   --region=$REGION
 ```
 
+#### Why GitHub App Triggers Instead of Raw Webhook Triggers
+
+Cloud Build supports raw webhook triggers (`gcloud builds triggers create webhook`), **but GitHub App triggers are preferred here** because webhook triggers have three drawbacks:
+
+1. **No automatic repo checkout (`$COMMIT_SHA` & source):** A webhook trigger only executes build steps—it does **not** automatically clone your repo or populate `$COMMIT_SHA` for `backend:$COMMIT_SHA` / `frontend:$COMMIT_SHA` tags. You would need a manual `git clone` step (and a GitHub token/SSH key in Secret Manager for private repos).
+2. **No simple `--included-files` path filter:** Native `back-end/**` vs `front-end/**` filtering requires a connected Git repository; raw webhooks require custom CEL payload filters or upstream filtering.
+3. **No GitHub commit status checks:** GitHub will not show Cloud Build pass/fail badges on commits or pull requests.
+
+*(If installing the Cloud Build GitHub App is not possible on your org/repo, use **GitHub Actions** with `paths: ['back-end/**']` / `['front-end/**']` to invoke `gcloud builds submit --config=...` or trigger a Cloud Build webhook.)*
+
 ### Step 3: `back-end/cloudbuild.yaml`
 
 *(Preserves `ALLOWED_ORIGIN`, probes, and scaling settings; enforces `--ingress=internal-and-cloud-load-balancing` and `--update-secrets` on every deploy.)*
