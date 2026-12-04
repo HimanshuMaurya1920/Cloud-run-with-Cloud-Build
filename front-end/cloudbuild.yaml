@@ -31,7 +31,7 @@ steps:
       - '--region=${_REGION}'
       - '--ingress=internal-and-cloud-load-balancing'
       - '--allow-unauthenticated'
-     
+      - '--service-account=sa-frontend@$PROJECT_ID.iam.gserviceaccount.com'
 
 images:
   - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/frontend:$COMMIT_SHA'
