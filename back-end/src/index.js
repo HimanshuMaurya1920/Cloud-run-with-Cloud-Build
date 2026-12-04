@@ -4,14 +4,16 @@ import mongoose from 'mongoose';
 const app = express();
 app.use(express.json({ limit: '100kb' }));
 
+const normalizeOrigin = (value) => value.trim().replace(/\/+$/, '');
+
 const allowedOrigins = (process.env.ALLOWED_ORIGIN || 'http://localhost:3000')
   .split(',')
-  .map((o) => o.trim())
+  .map(normalizeOrigin)
   .filter(Boolean);
 
 app.use((req, res, next) => {
   const origin = req.headers.origin;
-  if (origin && (allowedOrigins.includes('*') || allowedOrigins.includes(origin))) {
+  if (origin && (allowedOrigins.includes('*') || allowedOrigins.includes(normalizeOrigin(origin)))) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
@@ -32,14 +34,23 @@ app.get('/healthz', (_req, res) => {
   });
 });
 
-// Minimal resource schema & CRUD endpoints
+// Item schema & CRUD endpoints
 const Item = mongoose.model(
   'Item',
   new mongoose.Schema(
-    { name: { type: String, required: true, trim: true, maxlength: 120 } },
+    {
+      name: { type: String, required: true, trim: true, maxlength: 120 },
+      value: { type: String, trim: true, maxlength: 500, default: '' },
+    },
     { timestamps: true }
   )
 );
+
+const parseItemPayload = (body) => {
+  const name = typeof body?.name === 'string' ? body.name.trim() : '';
+  const value = typeof body?.value === 'string' ? body.value.trim() : '';
+  return { name, value };
+};
 
 app.get('/api/items', async (_req, res, next) => {
   try {
@@ -52,10 +63,14 @@ app.get('/api/items', async (_req, res, next) => {
 
 app.post('/api/items', async (req, res, next) => {
   try {
-    if (!req.body?.name) {
+    const { name, value } = parseItemPayload(req.body);
+    if (!name) {
       return res.status(400).json({ error: 'Name is required' });
     }
-    const item = await Item.create({ name: req.body.name });
+    if (name.length > 120 || value.length > 500) {
+      return res.status(400).json({ error: 'Input exceeds max length' });
+    }
+    const item = await Item.create({ name, value });
     res.status(201).json(item);
   } catch (err) {
     next(err);
@@ -67,14 +82,18 @@ app.put('/api/items/:id', async (req, res, next) => {
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(400).json({ error: 'Invalid ID' });
     }
-    if (!req.body?.name) {
+    const { name, value } = parseItemPayload(req.body);
+    if (!name) {
       return res.status(400).json({ error: 'Name is required' });
     }
-    const item = await Item.findByIdAndUpdate(
-      req.params.id,
-      { name: req.body.name },
-      { new: true, runValidators: true }
-    );
+    if (name.length > 120 || value.length > 500) {
+      return res.status(400).json({ error: 'Input exceeds max length' });
+    }
+    const update = req.body?.value !== undefined ? { name, value } : { name };
+    const item = await Item.findByIdAndUpdate(req.params.id, update, {
+      new: true,
+      runValidators: true,
+    });
     if (!item) return res.status(404).json({ error: 'Not found' });
     res.json(item);
   } catch (err) {
@@ -87,7 +106,8 @@ app.delete('/api/items/:id', async (req, res, next) => {
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(400).json({ error: 'Invalid ID' });
     }
-    await Item.findByIdAndDelete(req.params.id);
+    const deleted = await Item.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ error: 'Not found' });
     res.status(204).send();
   } catch (err) {
     next(err);
@@ -133,4 +153,3 @@ mongoose
     console.error('MongoDB connection failed:', err);
     server.close(() => process.exit(1));
   });
-

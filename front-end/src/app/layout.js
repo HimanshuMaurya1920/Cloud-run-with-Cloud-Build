@@ -1,5 +1,8 @@
+import './globals.css';
+
 export const metadata = {
-  title: 'Cloud Run Frontend',
+  title: 'Cloud Run CRUD',
+  description: 'Next.js + Express + MongoDB Atlas CRUD on GCP Cloud Run',
 };
 
 export default function RootLayout({ children }) {
@@ -9,4 +12,3 @@ export default function RootLayout({ children }) {
     </html>
   );
 }
-
