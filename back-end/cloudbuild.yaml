@@ -1,0 +1,47 @@
+substitutions:
+  _REGION: asia-south1
+  _REPO: app-images
+  _SERVICE: express-backend
+  _BUCKET: your-gcs-bucket
+
+steps:
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'build-backend'
+    args:
+      - 'build'
+      - '-t'
+      - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/backend:$COMMIT_SHA'
+      - './back-end'
+
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'push-backend'
+    waitFor: ['build-backend']
+    args:
+      - 'push'
+      - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/backend:$COMMIT_SHA'
+
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    id: 'deploy-backend'
+    waitFor: ['push-backend']
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - '${_SERVICE}'
+      - '--image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/backend:$COMMIT_SHA'
+      - '--region=${_REGION}'
+      - '--service-account=sa-backend@$PROJECT_ID.iam.gserviceaccount.com'
+      - '--update-secrets=MONGO_URI=Private-Mongo-URI:latest'
+      - '--update-env-vars=GCS_BUCKET=${_BUCKET}'
+      - '--ingress=internal-and-cloud-load-balancing'
+      - '--allow-unauthenticated'
+      - '--network=cloud-run-demo-vpc'
+      - '--subnet=cloud-run-subnet'
+      - '--vpc-egress=all-traffic'
+
+images:
+  - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/backend:$COMMIT_SHA'
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+

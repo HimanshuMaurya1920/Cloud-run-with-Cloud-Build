@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 680" width="1120" height="680" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+  <defs>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#3b82f6"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b"/>
+    </marker>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1120" height="680" rx="16" fill="#0f172a"/>
+
+  <!-- Title -->
+  <text x="560" y="38" text-anchor="middle" fill="#f8fafc" font-size="20" font-weight="700">Production GCP Architecture (asia-south1 / Mumbai)</text>
+  <text x="560" y="60" text-anchor="middle" fill="#94a3b8" font-size="13">Project: your-gcp-project-id • Global LB + Private VPC Peering + Private GCS + Static NAT Egress</text>
+
+  <!-- Browser / User -->
+  <rect x="430" y="80" width="260" height="54" rx="10" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
+  <text x="560" y="104" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700">Browser / Client</text>
+  <text x="560" y="123" text-anchor="middle" fill="#94a3b8" font-size="11">HTTP :80 (301 Redirect) • HTTPS :443</text>
+
+  <!-- Arrow Browser -> LB -->
+  <line x1="560" y1="134" x2="560" y2="164" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow-blue)"/>
+
+  <!-- Global External Application Load Balancer -->
+  <rect x="210" y="168" width="700" height="82" rx="12" fill="#172554" stroke="#3b82f6" stroke-width="2"/>
+  <text x="560" y="193" text-anchor="middle" fill="#eff6ff" font-size="15" font-weight="700">Global External Application Load Balancer (cloud-run-demo-lb)</text>
+  <text x="560" y="214" text-anchor="middle" fill="#bfdbfe" font-size="12">Static IP (app-lb-ip): &lt;LB_STATIC_IP&gt; • Managed SSL (app-ssl-cert: ACTIVE) • Proxy: cloud-run-demo-lb-target-proxy</text>
+  <text x="560" y="234" text-anchor="middle" fill="#93c5fd" font-size="11">HTTP :80 front-end-of-lb-forwarding-rule -&gt; front-end-of-lb-redirect | HTTPS :443 front-end-of-lb</text>
+
+  <!-- Arrows LB -> Frontend & Backend -->
+  <path d="M 380 250 L 380 272 L 260 272 L 260 296" fill="none" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <text x="270" y="268" fill="#93c5fd" font-size="11" font-weight="600">app.example.com (cb-demo-frontend-bs -&gt; NEG)</text>
+
+  <path d="M 740 250 L 740 272 L 820 272 L 820 296" fill="none" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <text x="615" y="268" fill="#93c5fd" font-size="11" font-weight="600">api.example.com (cb-demo-backend-bs -&gt; NEG)</text>
+
+  <!-- Frontend Cloud Run -->
+  <rect x="60" y="300" width="400" height="106" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8"/>
+  <text x="260" y="325" text-anchor="middle" fill="#e0f2fe" font-size="15" font-weight="700">Cloud Run: nextjs-frontend</text>
+  <text x="260" y="346" text-anchor="middle" fill="#7dd3fc" font-size="12">SA: sa-frontend (0 project-wide roles)</text>
+  <text x="260" y="366" text-anchor="middle" fill="#cbd5e1" font-size="11">Port 3000 • Health: /api/healthz • Ingress: internal-and-cloud-lb</text>
+  <text x="260" y="385" text-anchor="middle" fill="#94a3b8" font-size="11">SSR reads runtime NEXT_PUBLIC_API_URL</text>
+
+  <!-- Backend Cloud Run -->
+  <rect x="580" y="300" width="480" height="106" rx="12" fill="#1e293b" stroke="#10b981" stroke-width="1.8"/>
+  <text x="820" y="325" text-anchor="middle" fill="#d1fae5" font-size="15" font-weight="700">Cloud Run: express-backend</text>
+  <text x="820" y="346" text-anchor="middle" fill="#6ee7b7" font-size="12">SA: sa-backend (0 project-wide roles, per-resource IAM only)</text>
+  <text x="820" y="366" text-anchor="middle" fill="#cbd5e1" font-size="11">Port 8080 • Health: /healthz • Ingress: internal-and-cloud-lb</text>
+  <text x="820" y="385" text-anchor="middle" fill="#a7f3d0" font-size="11">Direct VPC Egress: cloud-run-demo-vpc / cloud-run-subnet (--vpc-egress=all-traffic)</text>
+
+  <!-- Dashed Browser -> GCS note on left -->
+  <rect x="60" y="445" width="330" height="84" rx="10" fill="#172554" fill-opacity="0.45" stroke="#64748b" stroke-dasharray="5,4" stroke-width="1.2"/>
+  <text x="225" y="469" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="700">Direct Browser &lt;-&gt; GCS (V4 Signed URLs)</text>
+  <text x="225" y="489" text-anchor="middle" fill="#94a3b8" font-size="11">PUT (5m write) &amp; GET (15m read) bypass backend</text>
+  <text x="225" y="507" text-anchor="middle" fill="#94a3b8" font-size="11">Bucket stays private (Public Access Prevention ON)</text>
+
+  <!-- VPC Box -->
+  <rect x="430" y="432" width="650" height="224" rx="12" fill="#0b1324" stroke="#475569" stroke-width="1.5"/>
+  <text x="755" y="454" text-anchor="middle" fill="#e2e8f0" font-size="13" font-weight="700">VPC: cloud-run-demo-vpc (Custom Mode) • Subnet: cloud-run-subnet (10.10.0.0/24, Private Google Access ON)</text>
+
+  <!-- Arrow Backend -> VPC lanes -->
+  <line x1="820" y1="406" x2="820" y2="432" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-green)"/>
+
+  <!-- Lane 1: VPC Peering -> MongoDB Atlas -->
+  <line x1="650" y1="464" x2="540" y2="486" stroke="#10b981" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+  <rect x="448" y="490" width="196" height="148" rx="10" fill="#064e3b" fill-opacity="0.55" stroke="#10b981" stroke-width="1.5"/>
+  <text x="546" y="514" text-anchor="middle" fill="#ecfdf5" font-size="13" font-weight="700">VPC Peering ($0 NAT)</text>
+  <text x="546" y="534" text-anchor="middle" fill="#a7f3d0" font-size="11">peering-coonection-to-mongo</text>
+  <text x="546" y="551" text-anchor="middle" fill="#6ee7b7" font-size="10">Firewall: tcp:27017 -&gt; 192.168.0.0/16</text>
+  <line x1="468" y1="564" x2="624" y2="564" stroke="#10b981" stroke-opacity="0.4"/>
+  <text x="546" y="584" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="700">MongoDB Atlas M10+</text>
+  <text x="546" y="602" text-anchor="middle" fill="#d1fae5" font-size="10">Mumbai (asia-south1)</text>
+  <text x="546" y="618" text-anchor="middle" fill="#a7f3d0" font-size="10">IP Allowlist: 10.10.0.0/24 only</text>
+
+  <!-- Lane 2: Private Google Access -->
+  <line x1="755" y1="464" x2="755" y2="486" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+  <rect x="658" y="490" width="196" height="148" rx="10" fill="#172554" fill-opacity="0.7" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="756" y="514" text-anchor="middle" fill="#eff6ff" font-size="13" font-weight="700">Private Google Access</text>
+  <text x="756" y="533" text-anchor="middle" fill="#93c5fd" font-size="11">Internal Backbone ($0 NAT)</text>
+  <line x1="676" y1="546" x2="836" y2="546" stroke="#3b82f6" stroke-opacity="0.4"/>
+  <text x="756" y="566" text-anchor="middle" fill="#e0f2fe" font-size="11" font-weight="600">Secret Manager</text>
+  <text x="756" y="581" text-anchor="middle" fill="#bfdbfe" font-size="10">Private-Mongo-URI (per-secret)</text>
+  <text x="756" y="602" text-anchor="middle" fill="#e0f2fe" font-size="11" font-weight="600">GCS + IAM signBlob</text>
+  <text x="756" y="617" text-anchor="middle" fill="#bfdbfe" font-size="10">your-gcs-bucket (per-bucket)</text>
+
+  <!-- Lane 3: Cloud NAT -> Static IP -->
+  <line x1="860" y1="464" x2="966" y2="486" stroke="#f59e0b" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+  <rect x="868" y="490" width="196" height="148" rx="10" fill="#451a03" fill-opacity="0.6" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="966" y="514" text-anchor="middle" fill="#fffbeb" font-size="13" font-weight="700">Cloud NAT (Static IP)</text>
+  <text x="966" y="533" text-anchor="middle" fill="#fde68a" font-size="11">cloud-run-demo-router</text>
+  <text x="966" y="549" text-anchor="middle" fill="#fcd34d" font-size="11">cloud-run-demo-nat</text>
+  <line x1="886" y1="562" x2="1046" y2="562" stroke="#f59e0b" stroke-opacity="0.4"/>
+  <text x="966" y="583" text-anchor="middle" fill="#fef3c7" font-size="12" font-weight="700">&lt;NAT_STATIC_IP&gt;</text>
+  <text x="966" y="601" text-anchor="middle" fill="#fde68a" font-size="10">nat-static-ip (Manual)</text>
+  <text x="966" y="618" text-anchor="middle" fill="#fcd34d" font-size="10">Demo: ipify / Prod: OpenAI, Claude</text>
+
+  <!-- CI/CD Badge bottom-left -->
+  <rect x="60" y="550" width="330" height="106" rx="10" fill="#1e293b" stroke="#a855f7" stroke-width="1.4"/>
+  <text x="225" y="574" text-anchor="middle" fill="#f3e8ff" font-size="13" font-weight="700">Independent CI/CD (Cloud Build)</text>
+  <text x="225" y="594" text-anchor="middle" fill="#d8b4fe" font-size="11">SA: sa-cloudbuild (actAs sa-backend &amp; sa-frontend)</text>
+  <text x="225" y="613" text-anchor="middle" fill="#cbd5e1" font-size="10">deploy-backend (back-end/cloudbuild.yaml)</text>
+  <text x="225" y="629" text-anchor="middle" fill="#cbd5e1" font-size="10">frontend-ciicd (front-end/cloudbuild.yaml)</text>
+  <text x="225" y="645" text-anchor="middle" fill="#94a3b8" font-size="10">Registry: asia-south1-docker.pkg.dev/.../app-images</text>
+</svg>
+
